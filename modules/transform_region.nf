@@ -1,6 +1,6 @@
 process TRANSFORM_REGION {
     tag "${sample_id}:chunk${chunk_index}"
-    conda 'bioconda::samtools=1.22.1 conda-forge::parallel=20220722 conda-forge::gawk'
+    container params.pipeline_container
     cpus {
         (region ==~ /^[^\s]+:[0-9]+-[0-9]+$/) ? 8 : (region.contains(' ') ? 2 : 4)
     }

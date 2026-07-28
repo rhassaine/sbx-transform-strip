@@ -1,7 +1,7 @@
 process MERGE_SAMPLE {
     tag "$sample_id"
     publishDir params.outdir, mode: 'copy'
-    container params.samtools_container
+    container params.pipeline_container
     cpus params.threads
     memory '4 GB'
 

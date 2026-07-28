@@ -29,7 +29,7 @@
  *
  * Params (defaults in nextflow.config):
  *   input, window_size, small_contig_threshold, small_contig_batch,
- *   strip_problematic_reads, threads, outdir, samtools_container
+ *   strip_problematic_reads, threads, outdir, pipeline_container
  */
 
 nextflow.enable.dsl=2

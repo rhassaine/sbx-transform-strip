@@ -1,6 +1,6 @@
 process TRANSFORM_UNMAPPED {
     tag "${sample_id}:unmapped"
-    container params.samtools_container
+    container params.pipeline_container
     cpus 8
     memory '16 GB'
 

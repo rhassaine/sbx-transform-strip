@@ -27,30 +27,37 @@ For each sample:
 3. **`MERGE_SAMPLE`** -- reassembles all of a sample's chunks, in genome
    order, into one final indexed CRAM via `samtools cat`.
 
-## Why GNU parallel is pinned to a specific version
+## Container: one image, all four processes
 
-`TRANSFORM_REGION` runs its transform via GNU parallel
-(`--pipe -L 200000 --keep-order sh run_chunk.sh`) so the otherwise
-single-threaded `awk` step actually uses the task's full cpu allocation.
-The conda spec pins `parallel=20220722` specifically -- leaving it
-unversioned resolves to conda-forge's latest build (GNU parallel's
-version numbers are release dates, so this meant a same-day/bleeding-edge
-build), which had a real, reproducible regression breaking `--pipe`'s
-subprocess spawning entirely -- for any command, including the simplest
-possible ones (`cat`, `echo`). Confirmed via systematic elimination
-(script correctness, path resolution, shell wrapping, container
-architecture, `/tmp` writability, `perl`, `/bin/sh`) before finding the
-actual cause. Pinning to a mature, several-years-old release fixed it,
-confirmed via a 20,000-record/100-block/8-worker test diffed byte-for-byte
-against a serial baseline. `--will-cite` is required for non-interactive
-use -- parallel's first-run citation prompt otherwise blocks piped usage.
+Every process uses the same `params.pipeline_container`
+(`ghcr.io/rhassaine/samtools-parallel-gawk:1.22.1-20220722`) --
+`samtools=1.22.1` + `parallel=20220722` + `gawk`, built from a
+`Dockerfile` (`FROM mambaorg/micromamba`) via GitHub Actions, pushed to
+GHCR on every change.
+
+`parallel` is pinned to `20220722` deliberately: leaving it unversioned
+resolves to conda-forge's latest build (parallel's version numbers are
+release dates), which had a real regression breaking `--pipe` entirely,
+for any command. Confirmed via a 20,000-record/100-block/8-worker test
+diffed byte-for-byte against a serial baseline once pinned to a mature
+release.
+
+Not using Nextflow's Wave integration here -- it works for provisioning
+this package combo, but with `wave.enabled=true` set pipeline-wide, every
+*other* process (plain `container` directive) failed with
+`container: 'null'`, even though the param itself resolved correctly via
+`nextflow config` (matches nextflow-io/nextflow#3965). One permanent
+image avoids the interaction entirely.
+
+`--will-cite` is required for non-interactive `parallel` use.
 
 ## Optional: dropping crash-pattern reads instead of transforming them
 
-`--strip_problematic_reads true` (default `true`) makes the transform
-drop reads matching the crash-pattern shape (nonzero head, genuinely
-empty duplex -- `YC:Z:9++`) entirely, rather than transforming and
-keeping them. The check happens in the same pass as the transform itself
+By default (`--strip_problematic_reads true`), the transform drops reads
+matching the crash-pattern shape (nonzero head, genuinely empty duplex --
+`YC:Z:9++`) entirely, rather than transforming and keeping them. Set
+`--strip_problematic_reads false` to transform and keep these reads
+instead. The check happens in the same pass as the transform itself
 (no separate decode/recompress cycle needed), using the *original*
 pre-transform head value -- a head that was originally `"0"` is a
 different, spec-valid case (not this pattern) and is never affected by
@@ -136,7 +143,7 @@ back to deriving `<file_path>.bai`/`.crai` if left blank).
 - `<sample_id>.transformed.cram`
 - `<sample_id>.transformed.cram.crai`
 - `<sample_id>.dropped_reads_count.txt` (always written, `0` if
-  `--strip_problematic_reads` is off)
+  `--strip_problematic_reads` is set to false)
 
 ## Status
 
