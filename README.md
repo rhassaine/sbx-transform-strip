@@ -47,9 +47,9 @@ use -- parallel's first-run citation prompt otherwise blocks piped usage.
 
 ## Optional: dropping crash-pattern reads instead of transforming them
 
-`--strip_problematic_reads true` (default `false`) makes the transform
+`--strip_problematic_reads true` (default `true`) makes the transform
 drop reads matching the crash-pattern shape (nonzero head, genuinely
-empty duplex -- `YC:Z:390++`) entirely, rather than transforming and
+empty duplex -- `YC:Z:9++`) entirely, rather than transforming and
 keeping them. The check happens in the same pass as the transform itself
 (no separate decode/recompress cycle needed), using the *original*
 pre-transform head value -- a head that was originally `"0"` is a
@@ -112,7 +112,7 @@ nextflow run main.nf \
   --window_size 100000000 \
   --small_contig_threshold 5000000 \
   --small_contig_batch 200 \
-  --strip_problematic_reads false \
+  --strip_problematic_reads true \
   --threads 2 \
   --outdir results
 ```
