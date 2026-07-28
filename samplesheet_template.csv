@@ -1,0 +1,4 @@
+sample_id,file_path,file_type,ref_path,index_path
+sample01,/path/to/sample01.bam,bam,/path/to/ref_genome.fasta,
+sample02,/path/to/sample02.cram,cram,/path/to/ref_genome.fasta,
+sample03,/path/to/sample03.bam,bam,/path/to/ref_genome.fasta,/path/to/sample03.bam.bai
