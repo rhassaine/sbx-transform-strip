@@ -1,5 +1,6 @@
 process TRANSFORM_UNMAPPED {
     tag "${sample_id}:unmapped"
+    label 'yc_transform_chunk'
     container params.pipeline_container
     cpus 8
     memory '16 GB'

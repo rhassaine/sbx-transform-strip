@@ -1,5 +1,6 @@
 process TRANSFORM_REGION {
     tag "${sample_id}:chunk${chunk_index}"
+    label 'yc_transform_chunk'
     container params.pipeline_container
     cpus {
         (region ==~ /^[^\s]+:[0-9]+-[0-9]+$/) ? 8 : (region.contains(' ') ? 2 : 4)
