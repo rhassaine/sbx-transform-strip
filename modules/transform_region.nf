@@ -85,7 +85,7 @@ WRAPPER_EOF
     input_count=\$(wc -l < body_input.sam)
 
     echo "[3/4] \$(date '+%H:%M:%S') Transforming body (parallel -j ${task.cpus}) ..."
-    parallel --will-cite --pipe --block-size 50M -L 200000 -j ${task.cpus} --keep-order sh run_chunk.sh < body_input.sam > body.sam
+    parallel --will-cite --pipe --block-size 250M -L 200000 -j ${task.cpus} --keep-order sh run_chunk.sh < body_input.sam > body.sam
     output_count=\$(wc -l < body.sam)
     dropped=\$((input_count - output_count))
     echo "\$dropped" > ${sample_id}.chunk${chunk_index}.dropped_count.txt
