@@ -92,6 +92,9 @@ WRAPPER_EOF
     echo "[3/4] \$(date '+%H:%M:%S') Input: \$input_count  Output: \$output_count  Dropped: \$dropped"
 
     echo "[4/4] \$(date '+%H:%M:%S') Re-encoding to CRAM ..."
-    cat header.sam body.sam | samtools view -@ ${task.cpus} -C ${ref_flag} -o ${out_name} -
+    # PINNED TO CRAM VERSION 3.0: samtools >= 1.22 DEFAULTS TO WRITING CRAM 3.1,
+    # BUT REDUX 2.0 (AUGUST 2026) DOES NOT SUPPORT ANY CRAM VERSION ABOVE 3.0.
+    # DO NOT DROP --output-fmt-option version=3.0.
+    cat header.sam body.sam | samtools view -@ ${task.cpus} -C --output-fmt-option version=3.0 ${ref_flag} -o ${out_name} -
     """
 }

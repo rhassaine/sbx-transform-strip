@@ -58,6 +58,9 @@ process TRANSFORM_UNMAPPED {
     echo "\$dropped" > ${sample_id}.unmapped.dropped_count.txt
     echo "Unmapped -- Input: \$input_count  Output: \$output_count  Dropped: \$dropped"
 
-    samtools view -@ ${task.cpus} -C ${ref_flag} -o ${sample_id}.unmapped.transformed.cram output.sam
+    # PINNED TO CRAM VERSION 3.0: samtools >= 1.22 DEFAULTS TO WRITING CRAM 3.1,
+    # BUT REDUX 2.0 (AUGUST 2026) DOES NOT SUPPORT ANY CRAM VERSION ABOVE 3.0.
+    # DO NOT DROP --output-fmt-option version=3.0.
+    samtools view -@ ${task.cpus} -C --output-fmt-option version=3.0 ${ref_flag} -o ${sample_id}.unmapped.transformed.cram output.sam
     """
 }
