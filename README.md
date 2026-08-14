@@ -5,6 +5,12 @@ YC tag, categorical QUAL scheme) to the new convention (plus-delimited YC
 tag, Q5/Q22/Q39 QUAL scheme), across a cohort, in parallel both across
 samples and across genomic regions within each sample.
 
+> **Output is always CRAM version 3.0, pinned explicitly.** samtools >= 1.22
+> defaults to writing CRAM 3.1, but Redux 2.0 (August 2026) does not support
+> any CRAM version above 3.0. Both CRAM-writing steps
+> (`TRANSFORM_REGION`, `TRANSFORM_UNMAPPED`) pass
+> `--output-fmt-option version=3.0` to `samtools view -C` -- do not remove it.
+
 ## What it does
 
 For each sample:
