@@ -23,13 +23,17 @@ process TRANSFORM_UNMAPPED {
     samtools view -h -@ ${task.cpus} -f 4 ${ref_flag} ${bam_or_cram} > input.sam
     input_count=\$(grep -vc '^@' input.sam || true)
 
+    # QUAL remap fix: "\\\\&" (portable, only the universally-recognized
+    # \\\\ escape) -- see transform_region.nf for full detail; confirmed
+    # on the real production image that the single-backslash form
+    # silently failed to remap '!' to '&'.
     awk -v strip=${strip_flag} 'BEGIN{OFS="\t"}
       /^@/ {print; next}
       {
         if (\$11 != "*") {
           gsub(/~/, "H", \$11)
           gsub(/3/, "7", \$11)
-          gsub(/!/, "\\&", \$11)
+          gsub(/!/, "\\\\&", \$11)
         }
         for (i=12; i<=NF; i++) {
           if (\$i ~ /^YC:Z:/) {

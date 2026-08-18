@@ -29,9 +29,9 @@ process TRANSFORM_REGION {
     export LC_ALL=C
 
     # Crash-pattern reads (nonzero head, genuinely empty duplex -- the
-    # YC:Z:390++ shape) are optionally dropped rather than transformed,
-    # controlled by --strip_problematic_reads (default off, preserving
-    # plain transform behavior unless explicitly requested).
+    # YC:Z:390++ shape) are dropped by default, rather than transformed,
+    # controlled by --strip_problematic_reads flag (default ON -- set to
+    # false to transform and keep these reads instead).
     #
     # Drop count is computed as (input lines - output lines) in the
     # OUTER script, not tracked by an awk-internal counter -- parallel
@@ -39,6 +39,16 @@ process TRANSFORM_REGION {
     # counter written from inside awk itself would race across workers.
     # A single before/after line count in this single-threaded outer
     # script has no such race.
+    #
+    # QUAL remap fix: "\\\\&" (reaching awk as two literal backslashes +
+    # ampersand) uses ONLY the universally-recognized \\\\ escape, so awk's
+    # string-literal parser unambiguously produces "\\&" reaching gsub,
+    # regardless of implementation. The previous single-backslash form
+    # relied on undefined behavior for an UNRECOGNIZED escape sequence --
+    # confirmed on the real production image to silently drop the
+    # backslash, causing gsub to fall back to its "insert matched text"
+    # meta-meaning for bare "&", making the '!' -> '&' substitution a
+    # silent no-op. Verified fixed directly against the real container.
     cat > transform.awk << 'AWK_EOF'
 BEGIN{OFS="\t"}
 {
@@ -46,7 +56,7 @@ BEGIN{OFS="\t"}
   if (\$11 != "*") {
     gsub(/~/, "H", \$11)
     gsub(/3/, "7", \$11)
-    gsub(/!/, "\\&", \$11)
+    gsub(/!/, "\\\\&", \$11)
   }
   for (i=12; i<=NF; i++) {
     if (\$i ~ /^YC:Z:/) {
