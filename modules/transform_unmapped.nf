@@ -20,16 +20,25 @@ process TRANSFORM_UNMAPPED {
     set -euo pipefail
     export LC_ALL=C
 
-    samtools view -h -@ ${task.cpus} -f 4 ${ref_flag} ${bam_or_cram} > input.sam
-    input_count=\$(grep -vc '^@' input.sam || true)
+    # Streams decode -> transform -> encode in one pipe, no full-size SAM
+    # on scratch disk; pipefail fails the task on any stage's failure.
+    # The transform awk here is ONE process (no parallel), so it can count
+    # its own body reads in/out (END -> in.n / out.n) without racing.
+
+    echo "\$(date '+%H:%M:%S') Decoding, transforming and re-encoding unmapped reads to CRAM ..."
 
     # QUAL remap fix: "\\\\&" (portable, only the universally-recognized
     # \\\\ escape) -- see transform_region.nf for full detail; confirmed
     # on the real production image that the single-backslash form
     # silently failed to remap '!' to '&'.
-    awk -v strip=${strip_flag} 'BEGIN{OFS="\t"}
+    # PINNED TO CRAM VERSION 3.0: samtools >= 1.22 DEFAULTS TO WRITING CRAM 3.1,
+    # BUT REDUX 2.0 (AUGUST 2026) DOES NOT SUPPORT ANY CRAM VERSION ABOVE 3.0.
+    # DO NOT DROP --output-fmt-option version=3.0.
+    samtools view -h -@ ${task.cpus} -f 4 ${ref_flag} ${bam_or_cram} \\
+      | awk -v strip=${strip_flag} 'BEGIN{OFS="\t"}
       /^@/ {print; next}
       {
+        nin++
         if (\$11 != "*") {
           gsub(/~/, "H", \$11)
           gsub(/3/, "7", \$11)
@@ -54,17 +63,16 @@ process TRANSFORM_UNMAPPED {
             \$i = "YC:Z:" head "+" duplex "+" tail
           }
         }
+        nout++
         print
-      }' input.sam > output.sam
+      }
+      END {print nin+0 > "in.n"; print nout+0 > "out.n"}' \\
+      | samtools view -@ ${task.cpus} -C --output-fmt-option version=3.0 ${ref_flag} -o ${sample_id}.unmapped.transformed.cram -
 
-    output_count=\$(grep -vc '^@' output.sam || true)
+    input_count=\$(cat in.n)
+    output_count=\$(cat out.n)
     dropped=\$((input_count - output_count))
     echo "\$dropped" > ${sample_id}.unmapped.dropped_count.txt
     echo "Unmapped -- Input: \$input_count  Output: \$output_count  Dropped: \$dropped"
-
-    # PINNED TO CRAM VERSION 3.0: samtools >= 1.22 DEFAULTS TO WRITING CRAM 3.1,
-    # BUT REDUX 2.0 (AUGUST 2026) DOES NOT SUPPORT ANY CRAM VERSION ABOVE 3.0.
-    # DO NOT DROP --output-fmt-option version=3.0.
-    samtools view -@ ${task.cpus} -C --output-fmt-option version=3.0 ${ref_flag} -o ${sample_id}.unmapped.transformed.cram output.sam
     """
 }
